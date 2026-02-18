@@ -4,45 +4,6 @@ from pyspark.sql.window import Window
 from delta import configure_spark_with_delta_pip
 import os
 
-def execute_pipeline():
-
-    # Initialize Spark Session with Delta
-    builder = SparkSession.builder \
-        .appName("Case Study") \
-        .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension") \
-        .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
-
-    spark = configure_spark_with_delta_pip(builder).getOrCreate()
-    
-    # Set log level to warn to reduce noise
-    spark.sparkContext.setLogLevel("WARN")
-    
-    # Paths
-    input_path = "data/input/"
-    output_path = "data/output/"
-
-    # Load data
-    raw_products_df = load_products_data(spark, input_path)
-    raw_sales_order_header_df = load_sales_order_header_data(spark, input_path)
-    raw_sales_order_detail_df = load_sales_order_detail_data(spark, input_path)
-
-    # Review and store data
-    store_products_df = store_products_data(output_path, raw_products_df)
-    store_sales_order_header_df = store_sales_order_header_data(output_path, raw_sales_order_header_df)
-    store_sales_order_detail_df = store_sales_order_detail_data(output_path, raw_sales_order_detail_df)
-
-    # Product master transformations
-    publish_product_df = product_master_transformations(output_path, store_products_df)
-
-    # Sales order transformations
-    publish_sales_order_df = sales_order_transformations(output_path, store_sales_order_header_df, store_sales_order_detail_df)
-
-    # Answer questions
-    answer_questions(publish_product_df, publish_sales_order_df)
-
-    # Stop Spark session
-    spark.stop()
-
 
 def load_csv_file(spark, input_path, file_name):
     return spark.read \
@@ -276,6 +237,46 @@ def answer_questions(publish_orders_df, publish_product_df):
         .orderBy("AvgLeadTime")
         
     avg_lead_time.show()
+
+
+def execute_pipeline():
+
+    # Initialize Spark Session with Delta
+    builder = SparkSession.builder \
+        .appName("Case Study") \
+        .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension") \
+        .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
+
+    spark = configure_spark_with_delta_pip(builder).getOrCreate()
+    
+    # Set log level to warn to reduce noise
+    spark.sparkContext.setLogLevel("WARN")
+    
+    # Paths
+    input_path = "data/input/"
+    output_path = "data/output/"
+
+    # Load data
+    raw_products_df = load_products_data(spark, input_path)
+    raw_sales_order_header_df = load_sales_order_header_data(spark, input_path)
+    raw_sales_order_detail_df = load_sales_order_detail_data(spark, input_path)
+
+    # Review and store data
+    store_products_df = store_products_data(output_path, raw_products_df)
+    store_sales_order_header_df = store_sales_order_header_data(output_path, raw_sales_order_header_df)
+    store_sales_order_detail_df = store_sales_order_detail_data(output_path, raw_sales_order_detail_df)
+
+    # Product master transformations
+    publish_product_df = product_master_transformations(output_path, store_products_df)
+
+    # Sales order transformations
+    publish_sales_order_df = sales_order_transformations(output_path, store_sales_order_header_df, store_sales_order_detail_df)
+
+    # Answer questions
+    answer_questions(publish_product_df, publish_sales_order_df)
+
+    # Stop Spark session
+    spark.stop()
 
 
 if __name__ == "__main__":
